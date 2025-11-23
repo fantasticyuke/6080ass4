@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route,Link } from 'react-router-dom';
 import './App.css';
 
 
@@ -16,19 +16,26 @@ const Home = () => {
 };
 
 const Navigation = () => {
-  return <div>Navigation</div>;
+  return (
+    <>
+    <span><Link to = "/login" >Login</Link></span>
+    <span><Link to = "/register" >Register</Link></span>
+    </>
+  );
 };
+
 
 function App() {
   return (
-    <BrowserRouter>
+    <>
         <Navigation />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
         </Routes>
-    </BrowserRouter>
+
+    </>
   );
 }
 
