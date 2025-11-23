@@ -4,11 +4,36 @@ import './App.css';
 
 
 const Register = () => {
-  return <div>Register</div>;
+  return (
+  <div>
+    <h1>Register</h1>
+    <form>
+      <input type="text" placeholder="Username" />
+      <br />
+      <input type="password" placeholder="Password" />
+      <br />
+      <button type="submit">Register</button>
+      <br />
+      <Link to = "/login" >Already have an account? Login</Link>
+    </form>
+    </div> );
+
 };
 
 const Login = () => {
-  return <div>Login</div>;
+  return (<div>
+      <h1>Login</h1>
+      <form>
+        <input type="text" placeholder="Username" />
+        <br />
+        <input type="password" placeholder="Password" />
+        <br />
+        <button type="submit">Login</button>
+        <br />
+        <Link to = "/register" >Don't have an account? Register</Link>
+        <br />
+      </form>
+    </div>);
 };
 
 const Home = () => {
