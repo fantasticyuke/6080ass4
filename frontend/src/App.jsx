@@ -1,39 +1,41 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route,Link } from 'react-router-dom';
 import './App.css';
-
+import { Container, TextField, Button, Typography, Paper, Box } from '@mui/material';
 
 const Register = () => {
   return (
-  <div>
+  <Container maxWidth = "sm">
     <h1>Register</h1>
     <form>
-      <input type="text" placeholder="Username" />
+      <TextField type="text" placeholder="Username" margin = 'normal' fullWidth/>
       <br />
-      <input type="password" placeholder="Password" />
+      <TextField type="password" placeholder="Password" margin = 'normal' fullWidth/>
       <br />
-      <button type="submit">Register</button>
+      <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Register</Button>
       <br />
-      <Link to = "/login" >Already have an account? Login</Link>
+      <Link to = "/login"  >Already have an account? Login</Link>
     </form>
-    </div> );
+    </Container> );
 
 };
 
 const Login = () => {
-  return (<div>
+  return (<Container maxWidth = "sm">
       <h1>Login</h1>
       <form>
-        <input type="text" placeholder="Username" />
+        <TextField type="text" placeholder="Username" margin = 'normal' fullWidth/>
         <br />
-        <input type="password" placeholder="Password" />
+        <TextField type="password" placeholder="Password" margin = 'normal' fullWidth/>
         <br />
-        <button type="submit">Login</button>
+        <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Login</Button>
         <br />
-        <Link to = "/register" >Don't have an account? Register</Link>
+        <Grid container justifyContent = "center">
+          <Link to = "/register" >Don't have an account? Register</Link>
+        </Grid>
         <br />
       </form>
-    </div>);
+    </Container>);
 };
 
 const Home = () => {
