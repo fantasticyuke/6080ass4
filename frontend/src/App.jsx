@@ -1,35 +1,41 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route,Link } from 'react-router-dom';
 import './App.css';
-import { Container, TextField, Button, Typography, Paper, Box } from '@mui/material';
+import { Container, TextField, Button, Typography, Paper, Box , Grid, Alert} from '@mui/material';
+import { useState } from 'react';
+
+
+
 
 const Register = () => {
+  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  console.log(email, username, password);
   return (
   <Container maxWidth = "sm">
     <h1>Register</h1>
     <form>
-      <TextField type="text" placeholder="Username" margin = 'normal' fullWidth/>
-      <br />
-      <TextField type="password" placeholder="Password" margin = 'normal' fullWidth/>
-      <br />
-      <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Register</Button>
-      <br />
+      <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth  value = {email} onChange = {e => setEmail(e.target.value)}/>
+      <TextField id="username" type="text" label="Username" placeholder="Username" margin = 'normal' fullWidth value = {username} onChange = {e => setUsername(e.target.value)}/>
+      
+      <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
+      
+      <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitRegister}>Register</Button>
       <Link to = "/login"  >Already have an account? Login</Link>
     </form>
-    </Container> );
-
+  </Container> );
 };
 
 const Login = () => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   return (<Container maxWidth = "sm">
       <h1>Login</h1>
       <form>
-        <TextField type="text" placeholder="Username" margin = 'normal' fullWidth/>
-        <br />
-        <TextField type="password" placeholder="Password" margin = 'normal' fullWidth/>
-        <br />
+        <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}/>
+        <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
         <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Login</Button>
-        <br />
         <Grid container justifyContent = "center">
           <Link to = "/register" >Don't have an account? Register</Link>
         </Grid>
@@ -50,6 +56,9 @@ const Navigation = () => {
     </>
   );
 };
+
+
+const SubmitRegister = () => {
 
 
 function App() {
