@@ -677,30 +677,78 @@ const ListingDetail = () => {
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [userEmail, setUserEmail] = useState(localStorage.getItem('userEmail'));
     const [bookings, setBookings] = useState([]);
-    const [searchParams, setSearchParams] = useState(null); 
+    const [bookingStartDate, setBookingStartDate] = useState('');
+    const [bookingEndDate, setBookingEndDate] = useState('');
+    const [bookingError, setBookingError] = useState('');
+    const [bookingSuccess, setBookingSuccess] = useState('');
+    
+    const fetchDetail = async () => {
+        try {
+            const response = await axios.get(`http://localhost:5005/listings/${id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setListing(response.data.listing);
 
-    useEffect(() => {
-        const fetchDetail = async () => {
-            try {
-                const response = await axios.get(`http://localhost:5005/listings/${id}`, {
+            if (token && userEmail) {
+                const bookingResponse = await axios.get('http://localhost:5005/bookings', {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
-                setListing(response.data.listing);
-
-                if (token && userEmail) {
-                    const bookingResponse = await axios.get('http://localhost:5005/bookings', {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    const allBookings = bookingResponse.data.bookings || [];
-                    const myBookings = allBookings.filter(b => b.owner === userEmail && String(b.listingId) === String(id));
-                    setBookings(myBookings);
-                }
-            } catch (error) {
-                console.error(error);
+                const allBookings = bookingResponse.data.bookings || [];
+                const myBookings = allBookings.filter(b => b.owner === userEmail && String(b.listingId) === String(id));
+                setBookings(myBookings);
             }
-        };
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    useEffect(() => {
         if (id) fetchDetail();
     }, [id, token, userEmail]);
+
+    const handleBooking = async () => {
+        setBookingError('');
+        setBookingSuccess('');
+
+        if (!bookingStartDate || !bookingEndDate) {
+            setBookingError('Please select both start and end dates.');
+            return;
+        }
+
+        const start = new Date(bookingStartDate);
+        const end = new Date(bookingEndDate);
+
+        if (start > end) {
+            setBookingError('Start date cannot be after end date.');
+            return;
+        }
+        
+        const diffTime = Math.abs(end - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+        
+        if (diffDays <= 0) {
+             setBookingError('Booking must be for at least one night.');
+             return;
+        }
+
+        const totalPrice = diffDays * listing.price;
+
+        try {
+            await axios.post(`http://localhost:5005/bookings/new/${id}`, {
+                dateRange: { start: bookingStartDate, end: bookingEndDate },
+                totalPrice: totalPrice
+            }, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setBookingSuccess(`Booking request sent! Total price: $${totalPrice}`);
+            setBookingStartDate('');
+            setBookingEndDate('');
+            fetchDetail();
+        } catch (error) {
+            console.error(error);
+            setBookingError('Failed to make booking. Please try again.');
+        }
+    };
 
     if (!listing) return <div>Loading...</div>;
 
@@ -728,6 +776,42 @@ const ListingDetail = () => {
                          </Box>
                     </Paper>
                     
+                    {token && (
+                        <Paper sx={{ p: 3, mt: 3 }}>
+                            <Typography variant="h6" gutterBottom>Make a Booking</Typography>
+                            {bookingError && <Alert severity="error" sx={{ mb: 2 }}>{bookingError}</Alert>}
+                            {bookingSuccess && <Alert severity="success" sx={{ mb: 2 }}>{bookingSuccess}</Alert>}
+                            <TextField 
+                                fullWidth 
+                                type="date" 
+                                label="Check-in" 
+                                InputLabelProps={{ shrink: true }} 
+                                value={bookingStartDate} 
+                                onChange={e => setBookingStartDate(e.target.value)} 
+                                margin="normal"
+                            />
+                            <TextField 
+                                fullWidth 
+                                type="date" 
+                                label="Check-out" 
+                                InputLabelProps={{ shrink: true }} 
+                                value={bookingEndDate} 
+                                onChange={e => setBookingEndDate(e.target.value)} 
+                                margin="normal"
+                            />
+                            <Button 
+                                variant="contained" 
+                                color="primary" 
+                                fullWidth 
+                                size="large" 
+                                onClick={handleBooking}
+                                sx={{ mt: 2 }}
+                            >
+                                Book Now
+                            </Button>
+                        </Paper>
+                    )}
+
                     {bookings.length > 0 && (
                         <Box mt={3}>
                             <Paper sx={{ p: 2, bgcolor: '#f5f5f5' }}>
@@ -735,7 +819,7 @@ const ListingDetail = () => {
                                 {bookings.map(booking => (
                                     <Box key={booking.id} mb={1}>
                                         <Typography variant="body2">
-                                            Booking ID: {booking.id} - 
+                                            ID: {booking.id} ({booking.dateRange.start} to {booking.dateRange.end}) - 
                                             <span style={{ 
                                                 fontWeight: 'bold', 
                                                 color: booking.status === 'accepted' ? 'green' : (booking.status === 'declined' ? 'red' : 'orange') 
