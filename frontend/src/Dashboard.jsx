@@ -146,32 +146,32 @@ const Listing = () => {
     const defaultHouseIcon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM2NjYiPjxwYXRoIGQ9Ik0xMiAzTDIgMTJoM3Y4aDZ2LTZoMnY2aDZ2LThoM0wxMiAzem01IDE1aC0ydi02aC00djZoLTJ2LTlMMS41IDEyIDEyIDUuNSA4LjUgMTJ2OSIvPjwvc3ZnPg==";
 
     return (
-        <Container>
+        <Container sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
             <Paper sx={{ p: 2, mb: 3, mt: 3 }}>
                 <Grid container spacing={2} alignItems="center">
-                    <Grid item xs={12} sm={4}>
+                    <Grid item xs={12} md={4}>
                         <TextField fullWidth label="Search title or city" value={searchText} onChange={e => setSearchText(e.target.value)} />
                     </Grid>
-                    <Grid item xs={6} sm={2}>
+                    <Grid item xs={6} sm={4} md={2}>
                         <TextField fullWidth label="Min Price" type="number" value={minPrice} onChange={e => setMinPrice(e.target.value)} />
                     </Grid>
-                    <Grid item xs={6} sm={2}>
+                    <Grid item xs={6} sm={4} md={2}>
                         <TextField fullWidth label="Max Price" type="number" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
                     </Grid>
-                    <Grid item xs={6} sm={2}>
+                    <Grid item xs={6} sm={4} md={2}>
                         <TextField fullWidth label="Min Beds" type="number" value={minBedrooms} onChange={e => setMinBedrooms(e.target.value)} />
                     </Grid>
-                    <Grid item xs={6} sm={2}>
+                    <Grid item xs={6} sm={4} md={2}>
                          <TextField fullWidth label="Max Beds" type="number" value={maxBedrooms} onChange={e => setMaxBedrooms(e.target.value)} />
                     </Grid>
                     
-                    <Grid item xs={6} sm={3}>
+                    <Grid item xs={6} sm={4} md={3}>
                         <TextField fullWidth type="date" label="Start Date" InputLabelProps={{ shrink: true }} value={startDate} onChange={e => setStartDate(e.target.value)} />
                     </Grid>
-                    <Grid item xs={6} sm={3}>
+                    <Grid item xs={6} sm={4} md={3}>
                         <TextField fullWidth type="date" label="End Date" InputLabelProps={{ shrink: true }} value={endDate} onChange={e => setEndDate(e.target.value)} />
                     </Grid>
-                    <Grid item xs={12} sm={3}>
+                    <Grid item xs={12} sm={6} md={3}>
                         <FormControl fullWidth>
                             <InputLabel>Sort By</InputLabel>
                             <Select value={sortBy} label="Sort By" onChange={e => setSortBy(e.target.value)}>
@@ -185,14 +185,14 @@ const Listing = () => {
                             </Select>
                         </FormControl>
                     </Grid>
-                    <Grid item xs={12} sm={3}>
+                    <Grid item xs={12} sm={6} md={3}>
                         <Button variant="contained" fullWidth size="large" onClick={handleSearch}>Search</Button>
                     </Grid>
                 </Grid>
             </Paper>
 
-            <Typography variant="h4" gutterBottom>All Listings</Typography>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+            <Typography variant="h4" gutterBottom sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>All Listings</Typography>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(280px, 1fr))' }, gap: { xs: '15px', sm: '20px' } }}>
                 {displayListings.map((listing) => (
                     <div key={listing.id} 
                          onClick={() => navigate(`/listing/${listing.id}`)}
@@ -213,7 +213,7 @@ const Listing = () => {
                         </p>
                     </div>
                 ))}
-            </div>
+            </Box>
         </Container>
     );
 };
@@ -304,8 +304,8 @@ const NewListing = () => {
     }
 
     return (
-        <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
-            <Typography variant="h4" gutterBottom>Create New Listing</Typography>
+        <Container maxWidth="md" sx={{ mt: 4, mb: 4, px: { xs: 1, sm: 2, md: 3 } }}>
+            <Typography variant="h4" gutterBottom sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>Create New Listing</Typography>
             
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -417,8 +417,8 @@ const EditListing = () => {
     };
 
     return (
-        <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
-            <Typography variant="h4" gutterBottom>Edit Listing</Typography>
+        <Container maxWidth="md" sx={{ mt: 4, mb: 4, px: { xs: 1, sm: 2, md: 3 } }}>
+            <Typography variant="h4" gutterBottom sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>Edit Listing</Typography>
             {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
             <Paper sx={{ p: 3 }}>
                 <TextField required label="Title" value={title} onChange={e => setTitle(e.target.value)} fullWidth margin="normal" />
@@ -462,9 +462,9 @@ const MyListingDetail = () => {
     if (!listing) return <div>Loading...</div>;
 
     return (
-        <Container>
-            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-                <Typography variant="h4">{listing.title}</Typography>
+        <Container sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={1}>
+                <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>{listing.title}</Typography>
                 <Button variant="contained" onClick={() => navigate(`/dashboard/mylisting/edit/${id}`)}>Edit</Button>
             </Box>
             <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', maxHeight: '400px', objectFit: 'cover' }} />
@@ -530,8 +530,8 @@ const MyListingBookings = () => {
     if (!listing) return <div>Loading...</div>;
 
     return (
-        <Container sx={{ mt: 4 }}>
-            <Typography variant="h4" gutterBottom>Bookings for {listing.title}</Typography>
+        <Container sx={{ mt: 4, px: { xs: 1, sm: 2, md: 3 } }}>
+            <Typography variant="h4" gutterBottom sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>Bookings for {listing.title}</Typography>
             
             <Paper sx={{ p: 3, mb: 4, bgcolor: '#e3f2fd' }}>
                 <Typography variant="h6">Statistics</Typography>
@@ -584,7 +584,9 @@ const MyListingBookings = () => {
 const MyListing = () => {
     const navigate = useNavigate();
     const [token, setToken] = useState(localStorage.getItem('token'));
+    const [userEmail] = useState(localStorage.getItem('userEmail'));
     const [listings, setListings] = useState([]);
+    const [profitData, setProfitData] = useState([]);
 
     const [openPublish, setOpenPublish] = useState(false);
     const [currentListingId, setCurrentListingId] = useState(null);
@@ -604,9 +606,47 @@ const MyListing = () => {
         }
     };
 
+    const fetchProfitData = async () => {
+        try {
+            const response = await axios.get('http://localhost:5005/bookings', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const allBookings = response.data.bookings.filter(b => b.owner === userEmail && b.status === 'accepted');
+            
+            const days = Array(31).fill(0);
+            
+            const today = new Date();
+            today.setHours(0,0,0,0);
+
+            allBookings.forEach(booking => {
+                const start = new Date(booking.dateRange.start);
+                const end = new Date(booking.dateRange.end);
+                
+                const current = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+                const endDateLocal = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+                
+                const totalDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
+                const pricePerNight = booking.totalPrice / totalDays;
+
+                for (let d = new Date(current); d < endDateLocal; d.setDate(d.getDate() + 1)) {
+                    const diffTime = today - d;
+                    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)); 
+                    
+                    if (diffDays >= 0 && diffDays <= 30) {
+                        days[diffDays] += pricePerNight;
+                    }
+                }
+            });
+            setProfitData(days);
+        } catch (e) {
+            console.error(e);
+        }
+    };
+
     useEffect(() => {
         fetchMyListings();
-    }, [token]);
+        if (token && userEmail) fetchProfitData();
+    }, [token, userEmail]);
 
     const deleteListing = async (id, e) => {
         e.stopPropagation(); 
@@ -665,16 +705,37 @@ const MyListing = () => {
     
     const defaultHouseIcon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM2NjYiPjxwYXRoIGQ9Ik0xMiAzTDIgMTJoM3Y4aDZ2LTZoMnY2aDZ2LThoM0wxMiAzem01IDE1aC0ydi02aC00djZoLTJ2LTlMMS41IDEyIDEyIDUuNSA4LjUgMTJ2OSIvPjwvc3ZnPg==";
 
-    return (
-        <Container>
+    const maxProfit = Math.max(...profitData, 1);
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', marginBottom: '20px' }}>
-                <Typography variant="h4">My Listings</Typography>
+    return (
+        <Container sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', marginBottom: '20px', flexWrap: 'wrap', gap: 2 }}>
+                <Typography variant="h4" sx={{ fontSize: { xs: '1.5rem', sm: '2rem' } }}>My Listings</Typography>
                 <Button variant="contained" color="primary" onClick={() => navigate('/dashboard/mylisting/new')}>
                     Create New Listing
                 </Button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+            </Box>
+
+            <Paper sx={{ p: 3, mb: 4, overflowX: 'auto' }}>
+                <Typography variant="h6" gutterBottom>Profit Last 30 Days</Typography>
+                <Box height={200} display="flex" alignItems="flex-end" gap={1} minWidth={600}>
+                    {profitData.map((profit, index) => (
+                        <div key={index} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                            <div style={{ 
+                                width: '100%', 
+                                height: `${(profit / maxProfit) * 150}px`, 
+                                backgroundColor: '#1976d2',
+                                minHeight: profit > 0 ? '1px' : '0'
+                            }} title={`$${profit.toFixed(2)}`} />
+                            <Typography variant="caption" sx={{ fontSize: '0.6rem' }}>{index}</Typography>
+                        </div>
+                    ))}
+                </Box>
+                <Typography variant="caption" align="center" display="block" mt={1}>Days Ago (0 = Today)</Typography>
+            </Paper>
+
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(auto-fill, minmax(280px, 1fr))' }, gap: { xs: '15px', sm: '20px' } }}>
                 {listings.map((listing) => (
                     <div key={listing.id} 
                          onClick={() => navigate(`/dashboard/mylisting/${listing.id}`)}
@@ -745,7 +806,7 @@ const MyListing = () => {
                         </Button>
                     </div>
                 ))}
-            </div>
+            </Box>
 
             <Dialog open={openPublish} onClose={() => setOpenPublish(false)} fullWidth maxWidth="sm">
                 <DialogTitle>Publish Listing</DialogTitle>
@@ -913,8 +974,8 @@ const ListingDetail = () => {
     const priceDisplay = `$${listing.price} / night`; 
 
     return (
-        <Container sx={{ mt: 4 }}>
-            <Typography variant="h3" gutterBottom>{listing.title}</Typography>
+        <Container sx={{ mt: 4, px: { xs: 1, sm: 2, md: 3 } }}>
+            <Typography variant="h3" gutterBottom sx={{ fontSize: { xs: '1.75rem', sm: '2.5rem', md: '3rem' } }}>{listing.title}</Typography>
             <Grid container spacing={3}>
                 <Grid item xs={12} md={8}>
                      <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', borderRadius: '8px', objectFit: 'cover' }} />
@@ -1089,8 +1150,8 @@ const Dashboard = () => {
     }, []);
 
     return (
-        <Container>
-    <h1>Dashboard</h1>
+        <Container sx={{ px: { xs: 1, sm: 2, md: 3 } }}>
+    <Typography variant="h4" component="h1" sx={{ mt: 2, fontSize: { xs: '1.5rem', sm: '2rem' } }}>Dashboard</Typography>
             <p>Welcome to your dashboard!</p>
         </Container>
     );

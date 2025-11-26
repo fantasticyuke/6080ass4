@@ -1,7 +1,8 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom';
 import './App.css';
-import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
+import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, IconButton, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material';
+import MenuIcon from '@mui/icons-material/Menu';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Dashboard, Listing, MyListing, NewListing, ListingDetail, EditListing, MyListingDetail, MyListingBookings } from './Dashboard';
@@ -39,8 +40,8 @@ const Register = () => {
   };
   
   return (
-  <Container maxWidth = "sm">
-    <h1>Register</h1>
+  <Container maxWidth = "sm" sx={{ px: { xs: 1, sm: 3 } }}>
+    <Typography variant="h4" component="h1" sx={{ mt: 2, mb: 2 }}>Register</Typography>
     {error && (
       <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>
         {error}
@@ -89,8 +90,8 @@ const Login = () => {
     }
   };
   
-  return (<Container maxWidth = "sm">
-      <h1>Login</h1>
+  return (<Container maxWidth = "sm" sx={{ px: { xs: 1, sm: 3 } }}>
+      <Typography variant="h4" component="h1" sx={{ mt: 2, mb: 2 }}>Login</Typography>
       {error && (
         <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>
           {error}
@@ -117,6 +118,9 @@ const Home = () => {
 const Navigation = () => {
   const [token, setToken] = useState(localStorage.getItem('token'));
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const [anchorEl, setAnchorEl] = useState(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -140,27 +144,86 @@ const Navigation = () => {
     }
   };
 
+  const handleMenuOpen = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleMenuClose = () => {
+    setAnchorEl(null);
+  };
+
+  const handleNavClick = (path) => {
+    navigate(path);
+    handleMenuClose();
+  };
+
+  const handleLogoutClick = () => {
+    logout();
+    handleMenuClose();
+  };
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', backgroundColor: '#f5f5f5', marginBottom: '20px' }}>
-        <div style={{ fontWeight: 'bold', fontSize: '20px', cursor: 'pointer', alignSelf: 'center' }} onClick={() => navigate('/')}>
+    <Box sx={{ 
+      display: 'flex', 
+      justifyContent: 'space-between', 
+      padding: { xs: '8px', sm: '10px' }, 
+      backgroundColor: '#f5f5f5', 
+      marginBottom: '20px', 
+      alignItems: 'center' 
+    }}>
+        <Typography 
+          variant="h6" 
+          sx={{ 
+            fontWeight: 'bold', 
+            fontSize: { xs: '18px', sm: '20px' }, 
+            cursor: 'pointer' 
+          }} 
+          onClick={() => navigate('/')}
+        >
           Airbrb
-        </div>
+        </Typography>
         
         <div>
-          {token ? (
+          {isMobile ? (
             <>
-              <Button color="primary" onClick={() => navigate('/dashboard/listing')}>All Listings</Button>
-              <Button color="primary" onClick={() => navigate('/dashboard/mylisting')}>My Listings</Button>
-              <Button color="secondary" onClick={logout}>Logout</Button>
+              <IconButton edge="start" color="inherit" aria-label="menu" onClick={handleMenuOpen}>
+                <MenuIcon />
+              </IconButton>
+              <Menu
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={handleMenuClose}
+              >
+                {token ? (
+                  [
+                    <MenuItem key="all" onClick={() => handleNavClick('/dashboard/listing')}>All Listings</MenuItem>,
+                    <MenuItem key="my" onClick={() => handleNavClick('/dashboard/mylisting')}>My Listings</MenuItem>,
+                    <MenuItem key="logout" onClick={handleLogoutClick}>Logout</MenuItem>
+                  ]
+                ) : (
+                  [
+                    <MenuItem key="login" onClick={() => handleNavClick('/login')}>Login</MenuItem>,
+                    <MenuItem key="register" onClick={() => handleNavClick('/register')}>Register</MenuItem>
+                  ]
+                )}
+              </Menu>
             </>
           ) : (
-            <>
-              <Button color="primary" onClick={() => navigate('/login')}>Login</Button>
-              <Button color="primary" onClick={() => navigate('/register')}>Register</Button>
-            </>
+            token ? (
+              <>
+                <Button color="primary" onClick={() => navigate('/dashboard/listing')}>All Listings</Button>
+                <Button color="primary" onClick={() => navigate('/dashboard/mylisting')}>My Listings</Button>
+                <Button color="secondary" onClick={logout}>Logout</Button>
+              </>
+            ) : (
+              <>
+                <Button color="primary" onClick={() => navigate('/login')}>Login</Button>
+                <Button color="primary" onClick={() => navigate('/register')}>Register</Button>
+              </>
+            )
           )}
         </div>
-    </div>
+    </Box>
   );
 };
 
