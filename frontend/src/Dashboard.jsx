@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
 import axios from 'axios';
@@ -22,6 +22,7 @@ const fileToDataUrl = (file) => {
 const Listing = () => {
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [listings, setListings] = useState([]);
+    const navigate = useNavigate();
     
     const getListings = async () => {
         try{
@@ -43,7 +44,9 @@ const Listing = () => {
             <h1>All Listings</h1>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
                 {listings.map((listing) => (
-                    <div key={listing.id} style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column' }}>
+                    <div key={listing.id} 
+                         onClick={() => navigate(`/listing/${listing.id}`)}
+                         style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
                         <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
                              alt={listing.title} 
                              style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
@@ -51,9 +54,6 @@ const Listing = () => {
                         <h3 style={{ margin: '10px 0 5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={listing.title}>
                             {listing.title}
                         </h3>
-                        {/* <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
-                            SVG rating of the listing (based on user ratings): {n}
-                        </p> */}
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
                             Total reviews: {listing.reviews.length}
                         </p>
@@ -191,10 +191,27 @@ const NewListing = () => {
     );
 };
 
+
+
 const MyListing = () => {
     const navigate = useNavigate();
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [listings, setListings] = useState([]);
+
+    const deleteListing = async (id, e) => {
+        e.stopPropagation(); 
+        if (window.confirm('Are you sure you want to delete this listing?')) {
+            try {
+                await axios.delete(`http://localhost:5005/listings/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                setListings(listings.filter(listing => listing.id !== id));
+            } catch (error) {
+                console.error(error);
+                alert('Failed to delete listing');
+            }
+        }
+    };
 
     useEffect(() => {
         const fetchMyListings = async () => {
@@ -209,7 +226,7 @@ const MyListing = () => {
             }
         };
         fetchMyListings();
-    }, []);
+    }, [token]);
 
     return (
         <Container>
@@ -222,7 +239,34 @@ const MyListing = () => {
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
                 {listings.map((listing) => (
-                    <div key={listing.id} style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column' }}>
+                    <div key={listing.id} 
+                         onClick={() => navigate(`/dashboard/mylisting/${listing.id}`)}
+                         style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column', cursor: 'pointer', position: 'relative' }}>
+                        
+                        <button 
+                            onClick={(e) => deleteListing(listing.id, e)}
+                            style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                background: 'black',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '50%',
+                                width: '24px',
+                                height: '24px',
+                                cursor: 'pointer',
+                                fontSize: '12px',
+                                fontWeight: 'bold',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center'
+                            }}
+                            title="Delete Listing"
+                        >
+                            X
+                        </button>
+
                         <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
                              alt={listing.title} 
                              style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
@@ -246,6 +290,48 @@ const MyListing = () => {
         </Container>
     );
 };
+
+const ListingDetail = () => {
+    const { id } = useParams();
+    const [listing, setListing] = useState(null);
+    const [token, setToken] = useState(localStorage.getItem('token'));
+
+    useEffect(() => {
+        const fetchDetail = async () => {
+            try {
+                const response = await axios.get(`http://localhost:5005/listings/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                setListing(response.data.listing);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+        if (id) fetchDetail();
+    }, [id, token]);
+
+    if (!listing) return <div>Loading...</div>;
+
+    return (
+        <Container>
+            <h1>{listing.title}</h1>
+            <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', maxHeight: '400px', objectFit: 'cover' }} />
+            <p>Address: {typeof listing.address === 'object' ? listing.address.street : listing.address}</p>
+            <p>Price: ${listing.price} / night</p>
+            <p>Type: {listing.metadata.propertyType}</p>
+            <p>Bedrooms: {listing.metadata.bedrooms}</p>
+            <p>Bathrooms: {listing.metadata.bathrooms}</p>
+            <p>Amenities: {listing.metadata.amenities.join(', ')}</p>
+        </Container>
+    );
+};
+
+
+
+
+
+
+
 
 const Dashboard = () => {
     const navigate = useNavigate();
@@ -274,4 +360,4 @@ const Dashboard = () => {
     );
 };  
 
-export { Listing, MyListing, NewListing, Dashboard };
+export { Listing, MyListing, NewListing, Dashboard, ListingDetail, EditListing, MyListingDetail };

@@ -4,7 +4,7 @@ import './App.css';
 import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Dashboard, Listing, MyListing, NewListing } from './Dashboard';
+import { Dashboard, Listing, MyListing, NewListing, ListingDetail, EditListing, MyListingDetail } from './Dashboard';
 import { LandingPage } from './Landing';
 
 
@@ -173,6 +173,9 @@ function App() {
           <Route path="/dashboard/listing" element={<Listing />} />
           <Route path="/dashboard/mylisting" element={<MyListing />} />
           <Route path="/dashboard/mylisting/new" element={<NewListing />} />
+          <Route path="/dashboard/mylisting/:id" element={<MyListingDetail />} />
+          <Route path="/dashboard/mylisting/edit/:id" element={<EditListing />} />
+          <Route path="/listing/:id" element={<ListingDetail />} />
           <Route path="/landing" element={<LandingPage />} />
   
         </Routes>
