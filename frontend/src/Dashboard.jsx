@@ -614,8 +614,6 @@ const MyListing = () => {
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
                             Price: ${listing.price} / night
                         </p>
-
-                        {/* Go Live Button */}
                         {!listing.published && (
                             <Button 
                                 variant="contained" 
@@ -677,6 +675,9 @@ const ListingDetail = () => {
     const { id } = useParams();
     const [listing, setListing] = useState(null);
     const [token, setToken] = useState(localStorage.getItem('token'));
+    const [userEmail, setUserEmail] = useState(localStorage.getItem('userEmail'));
+    const [bookings, setBookings] = useState([]);
+    const [searchParams, setSearchParams] = useState(null); 
 
     useEffect(() => {
         const fetchDetail = async () => {
@@ -685,25 +686,68 @@ const ListingDetail = () => {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 setListing(response.data.listing);
+
+                if (token && userEmail) {
+                    const bookingResponse = await axios.get('http://localhost:5005/bookings', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    const allBookings = bookingResponse.data.bookings || [];
+                    const myBookings = allBookings.filter(b => b.owner === userEmail && String(b.listingId) === String(id));
+                    setBookings(myBookings);
+                }
             } catch (error) {
                 console.error(error);
             }
         };
         if (id) fetchDetail();
-    }, [id, token]);
+    }, [id, token, userEmail]);
 
     if (!listing) return <div>Loading...</div>;
 
+    const priceDisplay = `$${listing.price} / night`; 
+
     return (
-        <Container>
-            <h1>{listing.title}</h1>
-            <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', maxHeight: '400px', objectFit: 'cover' }} />
-            <p>Address: {typeof listing.address === 'object' ? listing.address.street : listing.address}</p>
-            <p>Price: ${listing.price} / night</p>
-            <p>Type: {listing.metadata.propertyType}</p>
-            <p>Bedrooms: {listing.metadata.bedrooms}</p>
-            <p>Bathrooms: {listing.metadata.bathrooms}</p>
-            <p>Amenities: {listing.metadata.amenities.join(', ')}</p>
+        <Container sx={{ mt: 4 }}>
+            <Typography variant="h3" gutterBottom>{listing.title}</Typography>
+            <Grid container spacing={3}>
+                <Grid item xs={12} md={8}>
+                     <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', borderRadius: '8px', objectFit: 'cover' }} />
+                </Grid>
+                <Grid item xs={12} md={4}>
+                    <Paper sx={{ p: 3 }}>
+                         <Typography variant="h5" color="primary" gutterBottom>{priceDisplay}</Typography>
+                         <Typography variant="body1" gutterBottom><strong>Address:</strong> {typeof listing.address === 'object' ? `${listing.address.street}, ${listing.address.city}, ${listing.address.state}, ${listing.address.postcode}, ${listing.address.country}` : listing.address}</Typography>
+                         <Typography variant="body1" gutterBottom><strong>Type:</strong> {listing.metadata.propertyType}</Typography>
+                         <Typography variant="body1" gutterBottom><strong>Bedrooms:</strong> {listing.metadata.bedrooms}</Typography>
+                         <Typography variant="body1" gutterBottom><strong>Beds:</strong> {listing.metadata.beds || listing.metadata.bedrooms}</Typography> 
+                         <Typography variant="body1" gutterBottom><strong>Bathrooms:</strong> {listing.metadata.bathrooms}</Typography>
+                         <Typography variant="body1" gutterBottom><strong>Amenities:</strong> {listing.metadata.amenities.join(', ')}</Typography>
+                         <Box mt={2}>
+                             <Typography variant="h6">Reviews</Typography>
+                             <Typography variant="body2">Rating: {listing.reviews.length > 0 ? (listing.reviews.reduce((acc, r) => acc + r.rating, 0) / listing.reviews.length).toFixed(1) : 'No ratings yet'} ({listing.reviews.length} reviews)</Typography>
+                         </Box>
+                    </Paper>
+                    
+                    {bookings.length > 0 && (
+                        <Box mt={3}>
+                            <Paper sx={{ p: 2, bgcolor: '#f5f5f5' }}>
+                                <Typography variant="h6" gutterBottom>Your Booking Status</Typography>
+                                {bookings.map(booking => (
+                                    <Box key={booking.id} mb={1}>
+                                        <Typography variant="body2">
+                                            Booking ID: {booking.id} - 
+                                            <span style={{ 
+                                                fontWeight: 'bold', 
+                                                color: booking.status === 'accepted' ? 'green' : (booking.status === 'declined' ? 'red' : 'orange') 
+                                            }}> {booking.status}</span>
+                                        </Typography>
+                                    </Box>
+                                ))}
+                            </Paper>
+                        </Box>
+                    )}
+                </Grid>
+            </Grid>
         </Container>
     );
 };
