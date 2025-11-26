@@ -474,12 +474,118 @@ const MyListingDetail = () => {
     );
 };
 
+const MyListingBookings = () => {
+    const { id } = useParams();
+    const [bookings, setBookings] = useState([]);
+    const [token, setToken] = useState(localStorage.getItem('token'));
+    const [listing, setListing] = useState(null);
+
+    const fetchData = async () => {
+        try {
+    
+            const listingRes = await axios.get(`http://localhost:5005/listings/${id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setListing(listingRes.data.listing);
+
+         
+            const response = await axios.get('http://localhost:5005/bookings', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+   
+            const allBookings = response.data.bookings;
+            const myBookings = allBookings.filter(b => String(b.listingId) === String(id));
+            setBookings(myBookings);
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, [id, token]);
+
+    const handleAction = async (bookingId, action) => {
+        try {
+            await axios.put(`http://localhost:5005/bookings/${action}/${bookingId}`, {}, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            fetchData(); 
+        } catch (error) {
+            console.error(error);
+            alert(`Failed to ${action} booking`);
+        }
+    };
+
+    const acceptedBookings = bookings.filter(b => b.status === 'accepted');
+    const totalDays = acceptedBookings.reduce((acc, b) => {
+        const start = new Date(b.dateRange.start);
+        const end = new Date(b.dateRange.end);
+        const diffTime = Math.abs(end - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+        return acc + diffDays;
+    }, 0);
+    const totalProfit = acceptedBookings.reduce((acc, b) => acc + b.totalPrice, 0);
+
+    if (!listing) return <div>Loading...</div>;
+
+    return (
+        <Container sx={{ mt: 4 }}>
+            <Typography variant="h4" gutterBottom>Bookings for {listing.title}</Typography>
+            
+            <Paper sx={{ p: 3, mb: 4, bgcolor: '#e3f2fd' }}>
+                <Typography variant="h6">Statistics</Typography>
+                <Typography>Listing Live Since: {new Date(listing.postedOn).toLocaleDateString()}</Typography>
+                <Typography>Total Days Booked: {totalDays} days</Typography>
+                <Typography>Total Profit: ${totalProfit}</Typography>
+            </Paper>
+
+            <Typography variant="h5" gutterBottom>Booking Requests</Typography>
+            {bookings.length === 0 ? (
+                <Typography>No bookings yet.</Typography>
+            ) : (
+                bookings.map(booking => (
+                    <Paper key={booking.id} sx={{ p: 2, mb: 2 }}>
+                        <Grid container alignItems="center" spacing={2}>
+                            <Grid item xs={12} sm={8}>
+                                <Typography variant="subtitle1"><strong>Booking ID:</strong> {booking.id}</Typography>
+                                <Typography><strong>User:</strong> {booking.owner}</Typography>
+                                <Typography><strong>Dates:</strong> {booking.dateRange.start} to {booking.dateRange.end}</Typography>
+                                <Typography><strong>Total Price:</strong> ${booking.totalPrice}</Typography>
+                                <Typography>
+                                    <strong>Status: </strong> 
+                                    <span style={{ 
+                                        color: booking.status === 'accepted' ? 'green' : (booking.status === 'declined' ? 'red' : 'orange'),
+                                        fontWeight: 'bold'
+                                    }}>
+                                        {booking.status}
+                                    </span>
+                                </Typography>
+                            </Grid>
+                            <Grid item xs={12} sm={4} display="flex" gap={1} justifyContent="flex-end">
+                                {booking.status === 'pending' && (
+                                    <>
+                                        <Button variant="contained" color="success" onClick={() => handleAction(booking.id, 'accept')}>Accept</Button>
+                                        <Button variant="contained" color="error" onClick={() => handleAction(booking.id, 'decline')}>Decline</Button>
+                                    </>
+                                )}
+                                {booking.status !== 'pending' && (
+                                    <Button disabled variant="outlined">{booking.status === 'accepted' ? 'Accepted' : 'Declined'}</Button>
+                                )}
+                            </Grid>
+                        </Grid>
+                    </Paper>
+                ))
+            )}
+        </Container>
+    );
+};
+
 const MyListing = () => {
     const navigate = useNavigate();
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [listings, setListings] = useState([]);
 
-    // Publish Modal states
     const [openPublish, setOpenPublish] = useState(false);
     const [currentListingId, setCurrentListingId] = useState(null);
     const [availability, setAvailability] = useState([{ start: '', end: '' }]);
@@ -629,6 +735,14 @@ const MyListing = () => {
                                 Live
                             </Button>
                         )}
+                        <Button 
+                            variant="contained" 
+                            size="small" 
+                            sx={{ mt: 1 }} 
+                            onClick={(e) => { e.stopPropagation(); navigate(`/dashboard/mylisting/bookings/${listing.id}`); }}
+                        >
+                            Bookings
+                        </Button>
                     </div>
                 ))}
             </div>
@@ -982,4 +1096,4 @@ const Dashboard = () => {
     );
 };  
 
-export { Listing, MyListing, NewListing, Dashboard, ListingDetail, EditListing, MyListingDetail };
+export { Listing, MyListing, NewListing, Dashboard, ListingDetail, EditListing, MyListingDetail, MyListingBookings };
