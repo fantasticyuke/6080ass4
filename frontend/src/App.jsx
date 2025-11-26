@@ -170,6 +170,7 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/listing" element={<Listing />} />
           <Route path="/dashboard/mylisting" element={<MyListing />} />
+          <Route path="/dashboard/listing/new" element={<NewListing />} />
         </Routes>
     </>)
 }
