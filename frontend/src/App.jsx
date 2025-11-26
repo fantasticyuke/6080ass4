@@ -1,12 +1,10 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route,Link,Navigate,useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom';
 import './App.css';
-import { Container, TextField, Button, Typography, Paper, Box , Grid, Alert} from '@mui/material';
-import { useState,useEffect} from 'react';
+import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
-import Dashboard from './Dashboard';
-
-
+import { Dashboard, Listing, MyListing } from './Dashboard';
 
 const Register = () => {
   const [email, setEmail] = useState('');
@@ -46,9 +44,9 @@ const Register = () => {
       </Alert>
     )}
     <form onSubmit={SubmitRegister}>
-      <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth  value = {email} onChange = {e => setEmail(e.target.value)}
+      <TextField id="email" type="email" label="Email" placeholder="Email" margin = 'normal' fullWidth  value = {email} onChange = {e => setEmail(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
-      <TextField id="name" type="text" label="name" placeholder="name" margin = 'normal' fullWidth value = {name} onChange = {e => setUsername(e.target.value)}
+      <TextField id="name" type="text" label="Name" placeholder="Name" margin = 'normal' fullWidth value = {name} onChange = {e => setUsername(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
       
       <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth 
@@ -113,44 +111,66 @@ const Home = () => {
 };
 
 const Navigation = () => {
-  const [token,setToken] = useState(null);
+  const [token, setToken] = useState(localStorage.getItem('token'));
+  const navigate = useNavigate();
+
   useEffect(() => {
-    if (localStorage.getItem('token')) {
+    const interval = setInterval(() => {
       setToken(localStorage.getItem('token'));
-    }
+    }, 1000);
+    return () => clearInterval(interval);
   }, []);
-  console.log("token",token);
+
+  const logout = async () => {
+    try {
+      await axios.post('http://localhost:5005/user/auth/logout', {}, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      localStorage.removeItem('token');
+      setToken(null);
+      navigate('/login');
+    }
+  };
+
   return (
-    <>
-    {token ? <Navigate to="/dashboard" /> : (
-      <>
-        <span><Link to = "/login" >Login</Link></span>
-        <span><Link to = "/register" >Register</Link></span>
-      </>
-  )}
-    </>
+    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px', backgroundColor: '#f5f5f5', marginBottom: '20px' }}>
+        <div style={{ fontWeight: 'bold', fontSize: '20px', cursor: 'pointer', alignSelf: 'center' }} onClick={() => navigate('/')}>
+          Airbrb
+        </div>
+        
+        <div>
+          {token ? (
+            <>
+              <Button color="primary" onClick={() => navigate('/dashboard/listing')}>All Listings</Button>
+              <Button color="primary" onClick={() => navigate('/dashboard/mylisting')}>My Listings</Button>
+              <Button color="secondary" onClick={logout}>Logout</Button>
+            </>
+          ) : (
+            <>
+              <Button color="primary" onClick={() => navigate('/login')}>Login</Button>
+              <Button color="primary" onClick={() => navigate('/register')}>Register</Button>
+            </>
+          )}
+        </div>
+    </div>
   );
 };
 
-
-
-
 function App() {
- 
   return (
     <>
         <Navigation />
-          <>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-            </Routes>
-
-            
-          </>
-
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard/listing" element={<Listing />} />
+          <Route path="/dashboard/mylisting" element={<MyListing />} />
+        </Routes>
     </>)
 }
 
