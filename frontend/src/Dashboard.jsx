@@ -517,15 +517,31 @@ const MyListingBookings = () => {
         }
     };
 
+    const currentYear = new Date().getFullYear();
+
     const acceptedBookings = bookings.filter(b => b.status === 'accepted');
-    const totalDays = acceptedBookings.reduce((acc, b) => {
+
+    const daysThisYear = acceptedBookings.reduce((acc, b) => {
         const start = new Date(b.dateRange.start);
         const end = new Date(b.dateRange.end);
-        const diffTime = Math.abs(end - start);
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
-        return acc + diffDays;
+        
+        if (start.getFullYear() === currentYear || end.getFullYear() === currentYear) {
+            const diffTime = Math.abs(end - start);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+            return acc + diffDays;
+        }
+        return acc;
     }, 0);
-    const totalProfit = acceptedBookings.reduce((acc, b) => acc + b.totalPrice, 0);
+
+    const profitThisYear = acceptedBookings.reduce((acc, b) => {
+        const start = new Date(b.dateRange.start);
+        const end = new Date(b.dateRange.end);
+        
+        if (start.getFullYear() === currentYear || end.getFullYear() === currentYear) {
+            return acc + b.totalPrice;
+        }
+        return acc;
+    }, 0);
 
     if (!listing) return <div>Loading...</div>;
 
@@ -536,8 +552,8 @@ const MyListingBookings = () => {
             <Paper sx={{ p: 3, mb: 4, bgcolor: '#e3f2fd' }}>
                 <Typography variant="h6">Statistics</Typography>
                 <Typography>Listing Live Since: {new Date(listing.postedOn).toLocaleDateString()}</Typography>
-                <Typography>Total Days Booked: {totalDays} days</Typography>
-                <Typography>Total Profit: ${totalProfit}</Typography>
+                <Typography>Days Booked This Year: {daysThisYear} days</Typography>
+                <Typography>Profit This Year: ${profitThisYear}</Typography>
             </Paper>
 
             <Typography variant="h5" gutterBottom>Booking Requests</Typography>
