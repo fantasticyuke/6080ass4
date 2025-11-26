@@ -191,7 +191,138 @@ const NewListing = () => {
     );
 };
 
+const EditListing = () => {
+    const { id } = useParams();
+    const [token, setToken] = useState(localStorage.getItem('token'));
+    const navigate = useNavigate();
 
+    const [title, setTitle] = useState('');
+    const [address, setAddress] = useState('');
+    const [price, setPrice] = useState('');
+    const [thumbnail, setThumbnail] = useState('');
+    const [propertyType, setPropertyType] = useState('');
+    const [bathrooms, setBathrooms] = useState('');
+    const [bedrooms, setBedrooms] = useState('');
+    const [amenities, setAmenities] = useState('');
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const fetchListing = async () => {
+            try {
+                const response = await axios.get(`http://localhost:5005/listings/${id}`);
+                const data = response.data.listing;
+                setTitle(data.title);
+                setAddress(typeof data.address === 'object' ? data.address.street : data.address);
+                setPrice(data.price);
+                setThumbnail(data.thumbnail);
+                if (data.metadata) {
+                    setPropertyType(data.metadata.propertyType || '');
+                    setBathrooms(data.metadata.bathrooms || '');
+                    setBedrooms(data.metadata.bedrooms || '');
+                    setAmenities(data.metadata.amenities ? data.metadata.amenities.join(', ') : '');
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        if (id) fetchListing();
+    }, [id]);
+
+    const handleFileChange = async (e) => {
+        try {
+            const file = e.target.files[0];
+            if (file) {
+                const base64 = await fileToDataUrl(file);
+                setThumbnail(base64);
+            }
+        } catch (err) {
+            setError(err.message);
+        }
+    };
+
+    const updateListing = async () => {
+        setError('');
+        try {
+            const payload = {
+                title,
+                address,
+                price: Number(price),
+                thumbnail,
+                metadata: {
+                    propertyType,
+                    bathrooms: Number(bathrooms),
+                    bedrooms: Number(bedrooms),
+                    amenities: amenities.split(',').map(s => s.trim())
+                }
+            };
+
+            await axios.put(`http://localhost:5005/listings/${id}`, payload, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            navigate('/dashboard/mylisting');
+        } catch (error) {
+            console.error(error);
+            setError('Failed to update listing.');
+        }
+    };
+
+    return (
+        <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+            <Typography variant="h4" gutterBottom>Edit Listing</Typography>
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+            <Paper sx={{ p: 3 }}>
+                <TextField required label="Title" value={title} onChange={e => setTitle(e.target.value)} fullWidth margin="normal" />
+                <TextField required label="Address" value={address} onChange={e => setAddress(e.target.value)} fullWidth margin="normal" />
+                <TextField required label="Price (per night)" value={price} onChange={e => setPrice(e.target.value)} fullWidth margin="normal" />
+                <TextField label="Property Type" value={propertyType} onChange={e => setPropertyType(e.target.value)} fullWidth margin="normal" />
+                <Box sx={{ mt: 2, mb: 2 }}>
+                    <Typography variant="subtitle1" gutterBottom>Image</Typography>
+                    <input type="file" onChange={handleFileChange} accept="image/*" />
+                    {thumbnail && <Box mt={2}><img src={thumbnail} alt="Preview" style={{ maxWidth: '200px', maxHeight: '200px', objectFit: 'cover' }} /></Box>}
+                </Box>
+                <TextField label="Bedrooms" value={bedrooms} onChange={e => setBedrooms(e.target.value)} fullWidth margin="normal" />
+                <TextField label="Bathrooms" value={bathrooms} onChange={e => setBathrooms(e.target.value)} fullWidth margin="normal" />
+                <TextField label="Amenities" value={amenities} onChange={e => setAmenities(e.target.value)} fullWidth margin="normal" helperText="Comma separated" />
+                <Button variant="contained" color="primary" onClick={updateListing} size="large" fullWidth sx={{ mt: 3 }}>Save Changes</Button>
+            </Paper>
+        </Container>
+    );
+};
+
+const MyListingDetail = () => {
+    const { id } = useParams();
+    const navigate = useNavigate();
+    const [listing, setListing] = useState(null);
+    const [token, setToken] = useState(localStorage.getItem('token'));
+
+    useEffect(() => {
+        const fetchDetail = async () => {
+            try {
+                const response = await axios.get(`http://localhost:5005/listings/${id}`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                setListing(response.data.listing);
+            } catch (error) {
+                console.error(error);
+            }
+        };
+        fetchDetail();
+    }, [id, token]);
+
+    if (!listing) return <div>Loading...</div>;
+
+    return (
+        <Container>
+            <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
+                <Typography variant="h4">{listing.title}</Typography>
+                <Button variant="contained" onClick={() => navigate(`/dashboard/mylisting/edit/${id}`)}>Edit</Button>
+            </Box>
+            <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', maxHeight: '400px', objectFit: 'cover' }} />
+            <p>Price: ${listing.price}</p>
+            <p>Address: {typeof listing.address === 'object' ? listing.address.street : listing.address}</p>
+        </Container>
+    );
+};
 
 const MyListing = () => {
     const navigate = useNavigate();
