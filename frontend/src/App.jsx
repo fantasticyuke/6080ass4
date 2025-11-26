@@ -18,6 +18,7 @@ const Register = () => {
       const response = await axios.post('http://localhost:5005/user/auth/register', { email, name, password });
       localStorage.setItem('token', response.data.token);
       console.log(response);
+      window.location.href = '/dashboard';
     } catch (error) {
       console.error(error);
     }
@@ -31,7 +32,7 @@ const Register = () => {
       
       <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
       
-      <Button  variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitRegister}>Register</Button>
+      <Button type="button" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitRegister}>Register</Button>
       <Link to = "/login"  >Already have an account? Login</Link>
     </form>
   </Container> );
@@ -45,6 +46,7 @@ const Login = () => {
       const response = await axios.post('http://localhost:5005/user/auth/login', { email, password });
       localStorage.setItem('token', response.data.token);
       console.log(response);
+      window.location.href = '/dashboard';
     } catch (error) {
       console.error(error);
     }
@@ -54,7 +56,7 @@ const Login = () => {
       <form>
         <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}/>
         <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
-        <Button  variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitLogin}>Login</Button>
+        <Button type="button" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitLogin}>Login</Button>
         <Grid container justifyContent = "center">
           <Link to = "/register" >Don't have an account? Register</Link>
         </Grid>
