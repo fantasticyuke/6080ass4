@@ -4,7 +4,7 @@ import './App.css';
 import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Dashboard, Listing, MyListing } from './Dashboard';
+import { Dashboard, Listing, MyListing, NewListing } from './Dashboard';
 
 const Register = () => {
   const [email, setEmail] = useState('');
@@ -170,7 +170,8 @@ function App() {
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/dashboard/listing" element={<Listing />} />
           <Route path="/dashboard/mylisting" element={<MyListing />} />
-          <Route path="/dashboard/listing/new" element={<NewListing />} />
+          <Route path="/dashboard/mylisting/new" element={<NewListing />} />
+  
         </Routes>
     </>)
 }
