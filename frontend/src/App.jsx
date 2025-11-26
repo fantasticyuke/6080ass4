@@ -12,8 +12,11 @@ const Register = () => {
   const [email, setEmail] = useState('');
   const [name, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  console.log(email, name, password);
-  const SubmitRegister = async () => {
+  const [error, setError] = useState('');
+  
+  const SubmitRegister = async (e) => {
+    e.preventDefault();
+    setError(''); 
     try {
       const response = await axios.post('http://localhost:5005/user/auth/register', { email, name, password });
       localStorage.setItem('token', response.data.token);
@@ -21,18 +24,32 @@ const Register = () => {
       window.location.href = '/dashboard';
     } catch (error) {
       console.error(error);
+      if (error.response && error.response.data && error.response.data.error) {
+        setError(error.response.data.error);
+      } else {
+        setError('Registration failed. Please try again.');
+      }
     }
   };
+  
   return (
   <Container maxWidth = "sm">
     <h1>Register</h1>
-    <form>
-      <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth  value = {email} onChange = {e => setEmail(e.target.value)}/>
-      <TextField id="name" type="text" label="name" placeholder="name" margin = 'normal' fullWidth value = {name} onChange = {e => setUsername(e.target.value)}/>
+    {error && (
+      <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>
+        {error}
+      </Alert>
+    )}
+    <form onSubmit={SubmitRegister}>
+      <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth  value = {email} onChange = {e => setEmail(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
+      <TextField id="name" type="text" label="name" placeholder="name" margin = 'normal' fullWidth value = {name} onChange = {e => setUsername(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
       
-      <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
+      <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth 
+      value = {password} onChange = {e => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
       
-      <Button type="button" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitRegister}>Register</Button>
+      <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Register</Button>
       <Grid container justifyContent = "center">
         <Link to = "/login"  >Already have an account? Login</Link>
       </Grid>
@@ -43,7 +60,11 @@ const Register = () => {
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const SubmitLogin = async () => {
+  const [error, setError] = useState('');
+  
+  const SubmitLogin = async (e) => {
+    e.preventDefault();
+    setError(''); 
     try {
       const response = await axios.post('http://localhost:5005/user/auth/login', { email, password });
       localStorage.setItem('token', response.data.token);
@@ -51,14 +72,27 @@ const Login = () => {
       window.location.href = '/dashboard';
     } catch (error) {
       console.error(error);
+      if (error.response && error.response.data && error.response.data.error) {
+        setError(error.response.data.error);
+      } else {
+        setError('Login failed. Wrong email or password.');
+      }
     }
   };
+  
   return (<Container maxWidth = "sm">
       <h1>Login</h1>
-      <form>
-        <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}/>
-        <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
-        <Button type="button" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitLogin}>Login</Button>
+      {error && (
+        <Alert severity="error" onClose={() => setError('')} sx={{ mb: 2 }}>
+          {error}
+        </Alert>
+      )}
+      <form onSubmit={SubmitLogin}>
+        <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
+        <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
+        <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Login</Button>
         <Grid container justifyContent = "center">
           <Link to = "/register" >Don't have an account? Register</Link>
         </Grid>

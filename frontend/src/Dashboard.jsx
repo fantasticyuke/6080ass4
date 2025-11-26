@@ -39,7 +39,7 @@ const Dashboard = () => {
     return (
         <>
             <h1>Dashboard</h1>
-            <Button variant="contained" onClick={logout}>Logout</Button>  
+            <Button type = "button" variant="contained" onClick={logout}>Logout</Button>  
         </>
     );
 };  
