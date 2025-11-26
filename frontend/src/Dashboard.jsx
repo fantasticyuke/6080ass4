@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar } from '@mui/material';
+import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
 import axios from 'axios';
 
 const fileToDataUrl = (file) => {
@@ -329,6 +329,29 @@ const MyListing = () => {
     const [token, setToken] = useState(localStorage.getItem('token'));
     const [listings, setListings] = useState([]);
 
+    // Publish Modal states
+    const [openPublish, setOpenPublish] = useState(false);
+    const [currentListingId, setCurrentListingId] = useState(null);
+    const [availability, setAvailability] = useState([{ start: '', end: '' }]);
+    const [publishError, setPublishError] = useState('');
+    const [publishSuccess, setPublishSuccess] = useState('');
+
+    const fetchMyListings = async () => {
+        try{
+            const response = await axios.get('http://localhost:5005/listings', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            console.log(response.data);
+            setListings(response.data.listings || []); 
+        } catch (error) {
+            console.error(error);
+        }
+    };
+
+    useEffect(() => {
+        fetchMyListings();
+    }, [token]);
+
     const deleteListing = async (id, e) => {
         e.stopPropagation(); 
         if (window.confirm('Are you sure you want to delete this listing?')) {
@@ -344,20 +367,45 @@ const MyListing = () => {
         }
     };
 
-    useEffect(() => {
-        const fetchMyListings = async () => {
-            try{
-                const response = await axios.get('http://localhost:5005/listings', {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                console.log(response.data);
-                setListings(response.data.listings || []); 
-            } catch (error) {
-                console.error(error);
-            }
-        };
-        fetchMyListings();
-    }, [token]);
+    const openPublishModal = (id, e) => {
+        e.stopPropagation();
+        setCurrentListingId(id);
+        setAvailability([{ start: '', end: '' }]);
+        setPublishError('');
+        setPublishSuccess('');
+        setOpenPublish(true);
+    };
+
+    const handlePublish = async () => {
+        setPublishError('');
+        setPublishSuccess('');
+        try {
+            await axios.put(`http://localhost:5005/listings/publish/${currentListingId}`, {
+                availability: availability
+            }, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            setPublishSuccess('Listing is now live!');
+            setTimeout(() => {
+                 setOpenPublish(false);
+                 setPublishSuccess('');
+            }, 1500);
+            fetchMyListings(); 
+        } catch (error) {
+            console.error(error);
+            setPublishError('Failed to publish listing. Please check dates.');
+        }
+    };
+
+    const addDateRange = () => {
+        setAvailability([...availability, { start: '', end: '' }]);
+    };
+
+    const handleDateChange = (index, field, value) => {
+        const newAvailability = [...availability];
+        newAvailability[index][field] = value;
+        setAvailability(newAvailability);
+    };
 
     return (
         <Container>
@@ -391,7 +439,8 @@ const MyListing = () => {
                                 fontWeight: 'bold',
                                 display: 'flex',
                                 alignItems: 'center',
-                                justifyContent: 'center'
+                                justifyContent: 'center',
+                                zIndex: 2
                             }}
                             title="Delete Listing"
                         >
@@ -405,9 +454,6 @@ const MyListing = () => {
                         <h3 style={{ margin: '10px 0 5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={listing.title}>
                             {listing.title}
                         </h3>
-                        {/* <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
-                            SVG rating of the listing (based on user ratings): {n}
-                        </p> */}
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
                             Total reviews: {listing.reviews.length}
                         </p>
@@ -415,9 +461,61 @@ const MyListing = () => {
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
                             Price: ${listing.price} / night
                         </p>
+
+                        {/* Go Live Button */}
+                        {!listing.published && (
+                            <Button 
+                                variant="contained" 
+                                color="success" 
+                                size="small" 
+                                onClick={(e) => openPublishModal(listing.id, e)}
+                                sx={{ mt: 1 }}
+                            >
+                                Go Live
+                            </Button>
+                        )}
+                        {listing.published && (
+                             <Button variant="outlined" color="warning" size="small" sx={{ mt: 1 }} disabled>
+                                Live
+                            </Button>
+                        )}
                     </div>
                 ))}
             </div>
+
+            <Dialog open={openPublish} onClose={() => setOpenPublish(false)} fullWidth maxWidth="sm">
+                <DialogTitle>Publish Listing</DialogTitle>
+                <DialogContent>
+                    {publishError && <Alert severity="error" sx={{ mb: 2 }}>{publishError}</Alert>}
+                    {publishSuccess && <Alert severity="success" sx={{ mb: 2 }}>{publishSuccess}</Alert>}
+                    <Typography gutterBottom>Set availability dates:</Typography>
+                    {availability.map((range, index) => (
+                        <Box key={index} display="flex" gap={2} mb={2} alignItems="center">
+                            <TextField
+                                type="date"
+                                label="Start Date"
+                                InputLabelProps={{ shrink: true }}
+                                value={range.start}
+                                onChange={(e) => handleDateChange(index, 'start', e.target.value)}
+                                fullWidth
+                            />
+                            <TextField
+                                type="date"
+                                label="End Date"
+                                InputLabelProps={{ shrink: true }}
+                                value={range.end}
+                                onChange={(e) => handleDateChange(index, 'end', e.target.value)}
+                                fullWidth
+                            />
+                        </Box>
+                    ))}
+                    <Button onClick={addDateRange}>+ Add another date range</Button>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenPublish(false)}>Cancel</Button>
+                    <Button onClick={handlePublish} variant="contained" color="primary">Publish</Button>
+                </DialogActions>
+            </Dialog>
         </Container>
     );
 };
@@ -470,7 +568,7 @@ const Dashboard = () => {
     
     useEffect(() => {
         if (!token) {
-            navigate('/login');
+        navigate('/login');
         }
     }, [token, navigate]);
     
@@ -485,7 +583,7 @@ const Dashboard = () => {
 
     return (
         <Container>
-            <h1>Dashboard</h1>
+    <h1>Dashboard</h1>
             <p>Welcome to your dashboard!</p>
         </Container>
     );
