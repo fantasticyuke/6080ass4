@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, Dialog, DialogTitle, DialogContent, DialogActions } from '@mui/material';
+import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, Dialog, DialogTitle, DialogContent, DialogActions, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
 import axios from 'axios';
 
 const fileToDataUrl = (file) => {
@@ -21,33 +21,184 @@ const fileToDataUrl = (file) => {
 
 const Listing = () => {
     const [token, setToken] = useState(localStorage.getItem('token'));
-    const [listings, setListings] = useState([]);
+    const [userEmail, setUserEmail] = useState(localStorage.getItem('userEmail'));
+    const [allListings, setAllListings] = useState([]);
+    const [displayListings, setDisplayListings] = useState([]);
+    const [userBookings, setUserBookings] = useState([]);
     const navigate = useNavigate();
     
+
+    const [searchText, setSearchText] = useState('');
+    const [minBedrooms, setMinBedrooms] = useState('');
+    const [maxBedrooms, setMaxBedrooms] = useState('');
+    const [startDate, setStartDate] = useState('');
+    const [endDate, setEndDate] = useState('');
+    const [minPrice, setMinPrice] = useState('');
+    const [maxPrice, setMaxPrice] = useState('');
+    const [sortBy, setSortBy] = useState('');
+
     const getListings = async () => {
         try{
-            const response = await axios.get('http://localhost:5005/listings', {
-                headers: { 'Authorization': `Bearer ${token}` }
-            });
-            console.log(response.data);
-            setListings(response.data.listings || []);
+            const response = await axios.get('http://localhost:5005/listings');
+            const data = response.data.listings || [];
+            
+    
+            let myBookings = [];
+            if (token && userEmail) {
+                 try {
+                     const bookingResponse = await axios.get('http://localhost:5005/bookings', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                     });
+                     const allBookings = bookingResponse.data.bookings || [];
+                     myBookings = allBookings.filter(b => b.owner === userEmail && (b.status === 'accepted' || b.status === 'pending'));
+                 } catch (e) {
+                     console.error("Failed to fetch bookings", e);
+                 }
+            }
+            setUserBookings(myBookings);
+
+            // Fetch details for all listings to get published status and metadata
+            const detailedListingsPromises = data.map(l => axios.get(`http://localhost:5005/listings/${l.id}`));
+            const detailedResponses = await Promise.all(detailedListingsPromises);
+            
+            const mergedListings = detailedResponses.map((r, index) => ({ 
+                ...r.data.listing, 
+                id: data[index].id,
+                reviews: data[index].reviews 
+            }));
+
+      
+            const publishedListings = mergedListings.filter(l => l.published);
+            setAllListings(publishedListings);
+       
+            applyFilters(publishedListings, myBookings, { searchText: '', minBedrooms: '', maxBedrooms: '', startDate: '', endDate: '', minPrice: '', maxPrice: '', sortBy: '' });
+
         } catch (error) {
             console.error(error);
         }
-    }
+    };
+
+    const applyFilters = (listingsData, bookingsData, filters) => {
+        let filtered = [...listingsData];
+        const { searchText, minBedrooms, maxBedrooms, startDate, endDate, minPrice, maxPrice, sortBy } = filters;
+
+     
+        if (searchText) {
+            const lowerText = searchText.toLowerCase();
+            filtered = filtered.filter(l => 
+                l.title.toLowerCase().includes(lowerText) || 
+                (typeof l.address === 'object' ? l.address.city.toLowerCase().includes(lowerText) : l.address.toLowerCase().includes(lowerText))
+            );
+        }
+
+   
+        if (minBedrooms) filtered = filtered.filter(l => l.metadata && l.metadata.bedrooms >= Number(minBedrooms));
+        if (maxBedrooms) filtered = filtered.filter(l => l.metadata && l.metadata.bedrooms <= Number(maxBedrooms));
+
+   
+        if (minPrice) filtered = filtered.filter(l => l.price >= Number(minPrice));
+        if (maxPrice) filtered = filtered.filter(l => l.price <= Number(maxPrice));
+
+        if (startDate && endDate) {
+             const start = new Date(startDate);
+             const end = new Date(endDate);
+             filtered = filtered.filter(l => {
+                 if (!l.availability || l.availability.length === 0) return false;
+                 return l.availability.some(range => {
+                     const rStart = new Date(range.start);
+                     const rEnd = new Date(range.end);
+                     return start >= rStart && end <= rEnd;
+                 });
+             });
+        }
+
+        if (sortBy) {
+            filtered.sort((a, b) => {
+                if (sortBy === 'price_asc') return a.price - b.price;
+                if (sortBy === 'price_desc') return b.price - a.price;
+                if (sortBy === 'reviews_asc') return (a.reviews?.length || 0) - (b.reviews?.length || 0);
+                if (sortBy === 'reviews_desc') return (b.reviews?.length || 0) - (a.reviews?.length || 0);
+                if (sortBy === 'bedrooms_asc') return (a.metadata?.bedrooms || 0) - (b.metadata?.bedrooms || 0);
+                if (sortBy === 'bedrooms_desc') return (b.metadata?.bedrooms || 0) - (a.metadata?.bedrooms || 0);
+                return 0;
+            });
+        } else {
+           
+             filtered.sort((a, b) => {
+                 const aBooked = bookingsData.some(booking => Number(booking.listingId) === Number(a.id));
+                 const bBooked = bookingsData.some(booking => Number(booking.listingId) === Number(b.id));
+                 if (aBooked && !bBooked) return -1;
+                 if (!aBooked && bBooked) return 1;
+                 return a.title.localeCompare(b.title);
+             });
+        }
+        
+        setDisplayListings(filtered);
+    };
+
+    const handleSearch = () => {
+        applyFilters(allListings, userBookings, { searchText, minBedrooms, maxBedrooms, startDate, endDate, minPrice, maxPrice, sortBy });
+    };
+
     useEffect(() => {
         getListings();
-    }, []);
-    
+    }, [token]);
+
+    const defaultHouseIcon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM2NjYiPjxwYXRoIGQ9Ik0xMiAzTDIgMTJoM3Y4aDZ2LTZoMnY2aDZ2LThoM0wxMiAzem01IDE1aC0ydi02aC00djZoLTJ2LTlMMS41IDEyIDEyIDUuNSA4LjUgMTJ2OSIvPjwvc3ZnPg==";
+
     return (
         <Container>
-            <h1>All Listings</h1>
+            <Paper sx={{ p: 2, mb: 3, mt: 3 }}>
+                <Grid container spacing={2} alignItems="center">
+                    <Grid item xs={12} sm={4}>
+                        <TextField fullWidth label="Search title or city" value={searchText} onChange={e => setSearchText(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={6} sm={2}>
+                        <TextField fullWidth label="Min Price" type="number" value={minPrice} onChange={e => setMinPrice(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={6} sm={2}>
+                        <TextField fullWidth label="Max Price" type="number" value={maxPrice} onChange={e => setMaxPrice(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={6} sm={2}>
+                        <TextField fullWidth label="Min Beds" type="number" value={minBedrooms} onChange={e => setMinBedrooms(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={6} sm={2}>
+                         <TextField fullWidth label="Max Beds" type="number" value={maxBedrooms} onChange={e => setMaxBedrooms(e.target.value)} />
+                    </Grid>
+                    
+                    <Grid item xs={6} sm={3}>
+                        <TextField fullWidth type="date" label="Start Date" InputLabelProps={{ shrink: true }} value={startDate} onChange={e => setStartDate(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={6} sm={3}>
+                        <TextField fullWidth type="date" label="End Date" InputLabelProps={{ shrink: true }} value={endDate} onChange={e => setEndDate(e.target.value)} />
+                    </Grid>
+                    <Grid item xs={12} sm={3}>
+                        <FormControl fullWidth>
+                            <InputLabel>Sort By</InputLabel>
+                            <Select value={sortBy} label="Sort By" onChange={e => setSortBy(e.target.value)}>
+                                <MenuItem value="">None</MenuItem>
+                                <MenuItem value="price_asc">Price: Low to High</MenuItem>
+                                <MenuItem value="price_desc">Price: High to Low</MenuItem>
+                                <MenuItem value="reviews_asc">Reviews: Low to High</MenuItem>
+                                <MenuItem value="reviews_desc">Reviews: High to Low</MenuItem>
+                                <MenuItem value="bedrooms_asc">Bedrooms: Min to Max</MenuItem>
+                                <MenuItem value="bedrooms_desc">Bedrooms: Max to Min</MenuItem>
+                            </Select>
+                        </FormControl>
+                    </Grid>
+                    <Grid item xs={12} sm={3}>
+                        <Button variant="contained" fullWidth size="large" onClick={handleSearch}>Search</Button>
+                    </Grid>
+                </Grid>
+            </Paper>
+
+            <Typography variant="h4" gutterBottom>All Listings</Typography>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
-                {listings.map((listing) => (
+                {displayListings.map((listing) => (
                     <div key={listing.id} 
                          onClick={() => navigate(`/listing/${listing.id}`)}
                          style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column', cursor: 'pointer' }}>
-                        <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
+                        <img src={listing.thumbnail || defaultHouseIcon} 
                              alt={listing.title} 
                              style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
                         />
@@ -55,7 +206,7 @@ const Listing = () => {
                             {listing.title}
                         </h3>
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
-                            Total reviews: {listing.reviews.length}
+                            Total reviews: {listing.reviews ? listing.reviews.length : 0}
                         </p>
             
                         <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
@@ -96,7 +247,7 @@ const NewListing = () => {
         }
     };
     
-    const DEFAULT_THUMBNAIL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5Ij5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=";
+    const DEFAULT_THUMBNAIL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM2NjYiPjxwYXRoIGQ9Ik0xMiAzTDIgMTJoM3Y4aDZ2LTZoMnY2aDZ2LThoM0wxMiAzem01IDE1aC0ydi02aC00djZoLTJ2LTlMMS41IDEyIDEyIDUuNSA4LjUgMTJ2OSIvPjwvc3ZnPg==";
          
 
     const createListing = async () => {
@@ -406,6 +557,8 @@ const MyListing = () => {
         newAvailability[index][field] = value;
         setAvailability(newAvailability);
     };
+    
+    const defaultHouseIcon = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIGZpbGw9IiM2NjYiPjxwYXRoIGQ9Ik0xMiAzTDIgMTJoM3Y4aDZ2LTZoMnY2aDZ2LThoM0wxMiAzem01IDE1aC0ydi02aC00djZoLTJ2LTlMMS41IDEyIDEyIDUuNSA4LjUgMTJ2OSIvPjwvc3ZnPg==";
 
     return (
         <Container>
@@ -447,7 +600,7 @@ const MyListing = () => {
                             X
                         </button>
 
-                        <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
+                        <img src={listing.thumbnail || defaultHouseIcon} 
                              alt={listing.title} 
                              style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
                         />

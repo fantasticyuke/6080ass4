@@ -25,6 +25,7 @@ const Register = () => {
     try {
       const response = await axios.post('http://localhost:5005/user/auth/register', { email, name, password });
       localStorage.setItem('token', response.data.token);
+      localStorage.setItem('userEmail', email);
       console.log(response);
       window.location.href = '/dashboard';
     } catch (error) {
@@ -75,6 +76,7 @@ const Login = () => {
     try {
       const response = await axios.post('http://localhost:5005/user/auth/login', { email, password });
       localStorage.setItem('token', response.data.token);
+      localStorage.setItem('userEmail', email);
       console.log(response);
       window.location.href = '/dashboard';
     } catch (error) {
@@ -132,6 +134,7 @@ const Navigation = () => {
       console.error(error);
     } finally {
       localStorage.removeItem('token');
+      localStorage.removeItem('userEmail');
       setToken(null);
       navigate('/login');
     }
@@ -166,7 +169,7 @@ function App() {
     <>
         <Navigation />
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Listing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/dashboard" element={<Dashboard />} />
