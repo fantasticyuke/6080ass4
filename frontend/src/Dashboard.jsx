@@ -21,6 +21,7 @@ const fileToDataUrl = (file) => {
 
 const Listing = () => {
     const [token, setToken] = useState(localStorage.getItem('token'));
+    const [listings, setListings] = useState([]);
     
     const getListings = async () => {
         try{
@@ -28,6 +29,7 @@ const Listing = () => {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             console.log(response.data);
+            setListings(response.data.listings || []);
         } catch (error) {
             console.error(error);
         }
@@ -35,11 +37,34 @@ const Listing = () => {
     useEffect(() => {
         getListings();
     }, []);
-  
+    
     return (
-        <div>
-            <h1>Listing</h1>
-        </div>
+        <Container>
+            <h1>All Listings</h1>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+                {listings.map((listing) => (
+                    <div key={listing.id} style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column' }}>
+                        <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
+                             alt={listing.title} 
+                             style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
+                        />
+                        <h3 style={{ margin: '10px 0 5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={listing.title}>
+                            {listing.title}
+                        </h3>
+                        {/* <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            SVG rating of the listing (based on user ratings): {n}
+                        </p> */}
+                        <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            Total reviews: {listing.reviews.length}
+                        </p>
+            
+                        <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            Price: ${listing.price} / night
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </Container>
     );
 };
 
@@ -71,8 +96,8 @@ const NewListing = () => {
         }
     };
     
-
-    const DEFAULT_THUMBNAIL = "data:image/png;base64,https://cdn6.agoda.net/images/rooms/default-room-no-image.png?s=800x";
+    const DEFAULT_THUMBNAIL = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIj48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSIjZWVlIi8+PHRleHQgeD0iNTAlIiB5PSI1MCUiIGRvbWluYW50LWJhc2VsaW5lPSJtaWRkbGUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiBmaWxsPSIjOTk5Ij5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=";
+         
 
     const createListing = async () => {
         setError('');
@@ -178,21 +203,47 @@ const MyListing = () => {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
                 console.log(response.data);
+                setListings(response.data.listings || []); 
             } catch (error) {
                 console.error(error);
             }
         };
         fetchMyListings();
-    }, [token]);
+    }, []);
 
     return (
-        <div>
-            <Button variant="contained" color="primary" onClick={() => navigate('/dashboard/mylisting/new')}>
-                Create New Listing
-            </Button>
+        <Container>
 
-            <h1>My Listing</h1>
-        </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '20px', marginBottom: '20px' }}>
+                <Typography variant="h4">My Listings</Typography>
+                <Button variant="contained" color="primary" onClick={() => navigate('/dashboard/mylisting/new')}>
+                    Create New Listing
+                </Button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '20px' }}>
+                {listings.map((listing) => (
+                    <div key={listing.id} style={{ border: '1px solid #ddd', padding: '10px', borderRadius: '5px', display: 'flex', flexDirection: 'column' }}>
+                        <img src={listing.thumbnail || 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='} 
+                             alt={listing.title} 
+                             style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '4px' }} 
+                        />
+                        <h3 style={{ margin: '10px 0 5px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={listing.title}>
+                            {listing.title}
+                        </h3>
+                        {/* <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            SVG rating of the listing (based on user ratings): {n}
+                        </p> */}
+                        <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            Total reviews: {listing.reviews.length}
+                        </p>
+            
+                        <p style={{ margin: '5px 0 0', fontWeight: 'bold', color: '#1976d2' }}>
+                            Price: ${listing.price} / night
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </Container>
     );
 };
 

@@ -5,6 +5,8 @@ import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppB
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Dashboard, Listing, MyListing, NewListing } from './Dashboard';
+import { LandingPage } from './Landing';
+
 
 const Register = () => {
   const [email, setEmail] = useState('');
@@ -171,6 +173,7 @@ function App() {
           <Route path="/dashboard/listing" element={<Listing />} />
           <Route path="/dashboard/mylisting" element={<MyListing />} />
           <Route path="/dashboard/mylisting/new" element={<NewListing />} />
+          <Route path="/landing" element={<LandingPage />} />
   
         </Routes>
     </>)
