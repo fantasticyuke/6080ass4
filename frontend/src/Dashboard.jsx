@@ -1,21 +1,30 @@
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@mui/material';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import axios from 'axios';
 
 
 const Dashboard = () => {
     const navigate = useNavigate();
+    const [token, setToken] = useState(localStorage.getItem('token'));
     
     useEffect(() => {
-        if (!localStorage.getItem('token')) {
+        if (!token) {
             navigate('/login');
         }
-    }, [navigate]);
+    }, [token, navigate]);
+    
+    useEffect(() => {
+        const interval = setInterval(() => {
+            const currentToken = localStorage.getItem('token');
+            setToken(currentToken);
+        }, 1000);
+        
+        return () => clearInterval(interval);
+    }, []);
 
     const logout = async () => {
         try {
-            const token = localStorage.getItem('token');
             await axios.post('http://localhost:5005/user/auth/logout', {}, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
@@ -23,7 +32,7 @@ const Dashboard = () => {
             console.error(error);
         } finally {
             localStorage.removeItem('token');
-            window.location.href = '/login';
+            setToken(null);
         }
     };
     

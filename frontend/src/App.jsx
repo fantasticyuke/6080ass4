@@ -33,7 +33,9 @@ const Register = () => {
       <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}/>
       
       <Button type="button" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }} onClick = {SubmitRegister}>Register</Button>
-      <Link to = "/login"  >Already have an account? Login</Link>
+      <Grid container justifyContent = "center">
+        <Link to = "/login"  >Already have an account? Login</Link>
+      </Grid>
     </form>
   </Container> );
 };
