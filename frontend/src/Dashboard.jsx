@@ -1,9 +1,21 @@
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
 
-const Listing = () => {
+const Listing = async () => {
+
+
+
+    try{
+        const response = await axios.get('http://localhost:5005/listing/all', {
+            headers: { 'Authorization': `Bearer ${token}` }
+        });
+        console.log(response.data);
+    } catch (error) {
+        console.error(error);
+    }
     return (
         <div>
+            
             <h1>Listing</h1>
         </div>
     );
