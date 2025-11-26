@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, Dialog, DialogTitle, DialogContent, DialogActions, Select, MenuItem, InputLabel, FormControl } from '@mui/material';
+import { Container, TextField, Button, Typography, Paper, Box, Grid, Alert, AppBar, Toolbar, Dialog, DialogTitle, DialogContent, DialogActions, Select, MenuItem, InputLabel, FormControl, Rating } from '@mui/material';
 import axios from 'axios';
 
 const fileToDataUrl = (file) => {
@@ -57,7 +57,6 @@ const Listing = () => {
             }
             setUserBookings(myBookings);
 
-            // Fetch details for all listings to get published status and metadata
             const detailedListingsPromises = data.map(l => axios.get(`http://localhost:5005/listings/${l.id}`));
             const detailedResponses = await Promise.all(detailedListingsPromises);
             
@@ -682,6 +681,13 @@ const ListingDetail = () => {
     const [bookingError, setBookingError] = useState('');
     const [bookingSuccess, setBookingSuccess] = useState('');
     
+
+    const [openReview, setOpenReview] = useState(false);
+    const [currentBookingId, setCurrentBookingId] = useState(null);
+    const [reviewScore, setReviewScore] = useState(0);
+    const [reviewComment, setReviewComment] = useState('');
+    const [reviewError, setReviewError] = useState('');
+
     const fetchDetail = async () => {
         try {
             const response = await axios.get(`http://localhost:5005/listings/${id}`, {
@@ -731,7 +737,7 @@ const ListingDetail = () => {
              return;
         }
 
-        const totalPrice = diffDays * listing.price;
+        const totalPrice = Number(diffDays) * Number(listing.price);
 
         try {
             await axios.post(`http://localhost:5005/bookings/new/${id}`, {
@@ -750,6 +756,44 @@ const ListingDetail = () => {
         }
     };
 
+    const handleOpenReview = (bookingId) => {
+        setCurrentBookingId(bookingId);
+        setReviewScore(0);
+        setReviewComment('');
+        setReviewError('');
+        setOpenReview(true);
+    };
+
+    const submitReview = async () => {
+        setReviewError('');
+        if (reviewScore === 0) {
+            setReviewError('Please select a rating score.');
+            return;
+        }
+        if (!reviewComment) {
+            setReviewError('Please enter a comment.');
+            return;
+        }
+
+        try {
+            await axios.put(`http://localhost:5005/listings/${id}/review/${currentBookingId}`, {
+                review: {
+                    rating: reviewScore,
+                    comment: reviewComment,
+                    postedOn: new Date().toISOString()
+                }
+            }, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            alert('Review submitted!');
+            setOpenReview(false);
+            fetchDetail(); 
+        } catch (error) {
+            console.error(error);
+            setReviewError('Failed to submit review.');
+        }
+    };
+
     if (!listing) return <div>Loading...</div>;
 
     const priceDisplay = `$${listing.price} / night`; 
@@ -760,6 +804,25 @@ const ListingDetail = () => {
             <Grid container spacing={3}>
                 <Grid item xs={12} md={8}>
                      <img src={listing.thumbnail} alt={listing.title} style={{ width: '100%', borderRadius: '8px', objectFit: 'cover' }} />
+                     
+                     <Box mt={4}>
+                        <Typography variant="h5" gutterBottom>Reviews</Typography>
+                        {listing.reviews.length === 0 ? (
+                            <Typography>No reviews yet.</Typography>
+                        ) : (
+                            listing.reviews.map((review, index) => (
+                                <Paper key={index} sx={{ p: 2, mb: 2 }}>
+                                    <Box display="flex" alignItems="center" mb={1}>
+                                        <Rating value={review.rating} readOnly />
+                                        <Typography variant="caption" sx={{ ml: 1 }}>
+                                            {new Date(review.postedOn).toLocaleDateString()}
+                                        </Typography>
+                                    </Box>
+                                    <Typography>{review.comment}</Typography>
+                                </Paper>
+                            ))
+                        )}
+                     </Box>
                 </Grid>
                 <Grid item xs={12} md={4}>
                     <Paper sx={{ p: 3 }}>
@@ -771,8 +834,13 @@ const ListingDetail = () => {
                          <Typography variant="body1" gutterBottom><strong>Bathrooms:</strong> {listing.metadata.bathrooms}</Typography>
                          <Typography variant="body1" gutterBottom><strong>Amenities:</strong> {listing.metadata.amenities.join(', ')}</Typography>
                          <Box mt={2}>
-                             <Typography variant="h6">Reviews</Typography>
-                             <Typography variant="body2">Rating: {listing.reviews.length > 0 ? (listing.reviews.reduce((acc, r) => acc + r.rating, 0) / listing.reviews.length).toFixed(1) : 'No ratings yet'} ({listing.reviews.length} reviews)</Typography>
+                             <Typography variant="h6">Rating Summary</Typography>
+                             <Box display="flex" alignItems="center">
+                                 <Rating value={listing.reviews.length > 0 ? listing.reviews.reduce((acc, r) => acc + r.rating, 0) / listing.reviews.length : 0} readOnly precision={0.1} />
+                                 <Typography variant="body2" sx={{ ml: 1 }}>
+                                     ({listing.reviews.length} reviews)
+                                 </Typography>
+                             </Box>
                          </Box>
                     </Paper>
                     
@@ -817,14 +885,25 @@ const ListingDetail = () => {
                             <Paper sx={{ p: 2, bgcolor: '#f5f5f5' }}>
                                 <Typography variant="h6" gutterBottom>Your Booking Status</Typography>
                                 {bookings.map(booking => (
-                                    <Box key={booking.id} mb={1}>
+                                    <Box key={booking.id} mb={2} p={1} border="1px solid #ddd" borderRadius="4px">
                                         <Typography variant="body2">
-                                            ID: {booking.id} ({booking.dateRange.start} to {booking.dateRange.end}) - 
-                                            <span style={{ 
-                                                fontWeight: 'bold', 
-                                                color: booking.status === 'accepted' ? 'green' : (booking.status === 'declined' ? 'red' : 'orange') 
-                                            }}> {booking.status}</span>
+                                            ID: {booking.id} ({booking.dateRange.start} to {booking.dateRange.end})
                                         </Typography>
+                                        <Typography variant="body2" fontWeight="bold" color={booking.status === 'accepted' ? 'green' : (booking.status === 'declined' ? 'red' : 'orange')}>
+                                            Status: {booking.status}
+                                        </Typography>
+                                        
+        
+                                        {booking.status === 'accepted' && (
+                                            <Button 
+                                                variant="outlined" 
+                                                size="small" 
+                                                sx={{ mt: 1 }} 
+                                                onClick={() => handleOpenReview(booking.id)}
+                                            >
+                                                Leave a Review
+                                            </Button>
+                                        )}
                                     </Box>
                                 ))}
                             </Paper>
@@ -832,6 +911,39 @@ const ListingDetail = () => {
                     )}
                 </Grid>
             </Grid>
+
+            <Dialog open={openReview} onClose={() => setOpenReview(false)} fullWidth maxWidth="sm">
+                <DialogTitle>Leave a Review</DialogTitle>
+                <DialogContent>
+                    {reviewError && <Alert severity="error" sx={{ mb: 2 }}>{reviewError}</Alert>}
+                    <Box component="fieldset" mb={3} borderColor="transparent">
+                        <Typography component="legend">Rating</Typography>
+                        <Rating
+                            name="simple-controlled"
+                            value={reviewScore}
+                            onChange={(event, newValue) => {
+                                setReviewScore(newValue);
+                            }}
+                        />
+                    </Box>
+                    <TextField
+                        autoFocus
+                        margin="dense"
+                        id="comment"
+                        label="Comment"
+                        type="text"
+                        fullWidth
+                        multiline
+                        rows={4}
+                        value={reviewComment}
+                        onChange={(e) => setReviewComment(e.target.value)}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setOpenReview(false)}>Cancel</Button>
+                    <Button onClick={submitReview} variant="contained" color="primary">Submit Review</Button>
+                </DialogActions>
+            </Dialog>
         </Container>
     );
 };
