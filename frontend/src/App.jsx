@@ -16,6 +16,7 @@ const Register = () => {
   const [confirm_password, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   
+
   const SubmitRegister = async (e) => {
     e.preventDefault();
     setError(''); 
@@ -59,6 +60,7 @@ const Register = () => {
       value = {confirm_password} onChange = {e => setConfirmPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
       
       <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Register</Button>
+
       <Grid container justifyContent = "center">
         <Link to = "/login"  >Already have an account? Login</Link>
       </Grid>
@@ -98,13 +100,13 @@ const Login = () => {
         </Alert>
       )}
       <form onSubmit={SubmitLogin}>
-        <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}
+      <TextField id="email" type="text" label="Email" placeholder="Email" margin = 'normal' fullWidth value = {email} onChange = {e => setEmail(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
         <TextField id="password" type="password" label="Password" placeholder="Password" margin = 'normal' fullWidth value = {password} onChange = {e => setPassword(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.form.requestSubmit(); }}/>
-        <Button type="submit" variant = 'contained' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Login</Button>
+        <Button type="submit" variant = 'outlined' color = 'primary' fullWidth sx={{ mt: 4, mb: 3 }}>Login</Button>
         <Grid container justifyContent = "center">
-          <Link to = "/register" >Don't have an account? Register</Link>
+          <Link to = "/register" >Don't have an account? Register</Link>=
         </Grid>
         <br />
       </form>
@@ -147,8 +149,7 @@ const Navigation = () => {
   const handleMenuOpen = (event) => {
     setAnchorEl(event.currentTarget);
   };
-
-  const handleMenuClose = () => {
+    const handleMenuClose = () => {
     setAnchorEl(null);
   };
 

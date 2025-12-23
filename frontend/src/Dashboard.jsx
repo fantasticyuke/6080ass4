@@ -81,7 +81,7 @@ const Listing = () => {
         let filtered = [...listingsData];
         const { searchText, minBedrooms, maxBedrooms, startDate, endDate, minPrice, maxPrice, sortBy } = filters;
 
-     
+        // search by title or city name
         if (searchText) {
             const lowerText = searchText.toLowerCase();
             filtered = filtered.filter(l => 
@@ -90,19 +90,21 @@ const Listing = () => {
             );
         }
 
-   
+        // bedroom filters - standard check
         if (minBedrooms) filtered = filtered.filter(l => l.metadata && l.metadata.bedrooms >= Number(minBedrooms));
         if (maxBedrooms) filtered = filtered.filter(l => l.metadata && l.metadata.bedrooms <= Number(maxBedrooms));
 
-   
+        // price range
         if (minPrice) filtered = filtered.filter(l => l.price >= Number(minPrice));
         if (maxPrice) filtered = filtered.filter(l => l.price <= Number(maxPrice));
 
+        // date range: check if the listing has availability that covers the user's requested dates
         if (startDate && endDate) {
              const start = new Date(startDate);
              const end = new Date(endDate);
              filtered = filtered.filter(l => {
                  if (!l.availability || l.availability.length === 0) return false;
+                 // look for ANY available slot that fully contains the requested range
                  return l.availability.some(range => {
                      const rStart = new Date(range.start);
                      const rEnd = new Date(range.end);
@@ -122,7 +124,7 @@ const Listing = () => {
                 return 0;
             });
         } else {
-           
+            // default sort: show bookings I made first, then alphabetical
              filtered.sort((a, b) => {
                  const aBooked = bookingsData.some(booking => Number(booking.listingId) === Number(a.id));
                  const bBooked = bookingsData.some(booking => Number(booking.listingId) === Number(b.id));
@@ -521,10 +523,12 @@ const MyListingBookings = () => {
 
     const acceptedBookings = bookings.filter(b => b.status === 'accepted');
 
+    // calculate total days booked this year
     const daysThisYear = acceptedBookings.reduce((acc, b) => {
         const start = new Date(b.dateRange.start);
         const end = new Date(b.dateRange.end);
         
+        // simple check: if the booking touches this year at all, count it
         if (start.getFullYear() === currentYear || end.getFullYear() === currentYear) {
             const diffTime = Math.abs(end - start);
             const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
@@ -533,6 +537,7 @@ const MyListingBookings = () => {
         return acc;
     }, 0);
 
+    // sum up profit for this year's bookings
     const profitThisYear = acceptedBookings.reduce((acc, b) => {
         const start = new Date(b.dateRange.start);
         const end = new Date(b.dateRange.end);
@@ -632,6 +637,7 @@ const MyListing = () => {
             const days = Array(31).fill(0);
             
             const today = new Date();
+            // reset time to midnight for accurate day comparison
             today.setHours(0,0,0,0);
 
             allBookings.forEach(booking => {
@@ -641,13 +647,16 @@ const MyListing = () => {
                 const current = new Date(start.getFullYear(), start.getMonth(), start.getDate());
                 const endDateLocal = new Date(end.getFullYear(), end.getMonth(), end.getDate());
                 
+                // calculate daily rate
                 const totalDays = Math.max(1, Math.ceil((end - start) / (1000 * 60 * 60 * 24)));
                 const pricePerNight = booking.totalPrice / totalDays;
 
+                // iterate through each day of the booking
                 for (let d = new Date(current); d < endDateLocal; d.setDate(d.getDate() + 1)) {
                     const diffTime = today - d;
                     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)); 
                     
+                    // if this day was within the last 30 days, add the daily profit
                     if (diffDays >= 0 && diffDays <= 30) {
                         days[diffDays] += pricePerNight;
                     }

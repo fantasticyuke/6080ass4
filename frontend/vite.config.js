@@ -10,6 +10,6 @@ export default defineConfig({
     setupFiles: './src/setup.js',
   },
   server: {
-    port: 3000,
+    port: 5173,
   },
 })
